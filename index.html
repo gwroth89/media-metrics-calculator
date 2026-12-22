@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Media metrics calculator</title>
+<meta name="description" content="Calculate CPM, CTR, conversion rate, ROAS, reach and other media metrics, and test A/B results for statistical significance.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<link rel="stylesheet" href="src/styles.css">
+</head><body>
+<header><div class="in"><h1>Media metrics calculator</h1>
+<nav aria-label="Calculators"><a href="#metrics" id="t-metrics">Metrics</a><a href="#significance" id="t-significance">Significance test</a></nav></div></header>
+<main class="in">
+<section id="v-metrics" class="cols" aria-label="Metrics">
+ <div class="panel">
+  <div class="bar"><h2>Your numbers</h2><button type="button" id="b-clear">Clear</button></div>
+  <p class="note" id="ex" style="margin-bottom:8px">These are example numbers. Type over them.</p>
+  <div class="f"><label for="cur">Currency</label><select id="cur"><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option><option value="CAD">CAD $</option><option value="AUD">AUD $</option><option value="JPY">JPY ¥</option><option value="INR">INR ₹</option></select></div>
+  <div id="fields"></div>
+  <p class="note" style="margin-top:8px">Shorthand works: 250k, 1.5m, 2b.</p>
+ </div>
+ <div>
+  <div class="bar"><h2>Results</h2><button type="button" id="b-copy">Copy results</button></div>
+  <ul id="warn" role="status" hidden></ul>
+  <div class="groups" id="groups"></div>
+ </div>
+</section>
+<section id="v-significance" class="cols" aria-label="Significance test" hidden>
+ <div class="panel">
+  <h2 style="margin-bottom:8px">Your test</h2>
+  <p class="note" id="sex" style="margin-bottom:8px">These are example numbers. Type over them.</p>
+  <div class="f"><label for="kind">Compare</label><select id="kind"><option value="ctr">CTR</option><option value="cvr">Conversion rate</option></select></div>
+  <fieldset><legend>Version A</legend><div id="fa"></div></fieldset>
+  <fieldset><legend>Version B</legend><div id="fb"></div></fieldset>
+ </div>
+ <div>
+  <div aria-live="polite"><p class="verdict" id="verdict"></p><p id="why"></p></div>
+  <div class="kpis" id="kpis"></div>
+  <fieldset><legend>Choose a confidence level</legend>
+  <p class="note" style="margin-bottom:8px">Each bar is the confidence interval for B minus A, in percentage points. A bar that crosses the zero line is not significant at that level.</p>
+  <div id="levels"></div></fieldset>
+  <div class="how note"><p>Method: two-sided, two-proportion z-test with a pooled standard error. The interval is the matching score interval, so it always agrees with the test.</p>
+  <p>The test treats every impression or click as independent. If the same people are counted many times, results look more certain than they are. Decide the sample size before you start: stopping as soon as a result turns significant inflates false wins.</p></div>
+ </div>
+</section>
+</main>
+<script type="module" src="src/app.js"></script>
+</body></html>

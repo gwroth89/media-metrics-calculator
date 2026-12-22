@@ -1,0 +1,90 @@
+// Page wiring: reads inputs, draws results, remembers entries in this browser.
+import {parse,FIELDS,NAME,GROUPS,formula,evaluate,num,low} from './metrics.js';
+import {LEVELS,pval,score,interval} from './significance.js';
+
+const $=i=>document.getElementById(i);
+// ---------- metrics ----------
+const field=([id,label,val])=>`<div class="f"><label for="${id}" id="l-${id}">${label}</label><input type="text" inputmode="text" autocomplete="off" spellcheck="false" id="${id}" value="${val}" aria-describedby="e-${id}"><small id="e-${id}"></small></div>`;
+$('fields').innerHTML=FIELDS.map(field).join('');
+$('groups').innerHTML=GROUPS.map(([g,ms])=>`<section><h3>${g}</h3>${ms.map(m=>`<div class="m"><div><b>${m[0]}</b>${m[1]?`<span>${m[1][0].toUpperCase()+m[1].slice(1)}</span>`:''}<span>${formula(m)}</span></div><div><div class="val" data-m="${m[0]}"></div><span data-w="${m[0]}" style="text-align:right"></span></div></div>`).join('')}</section>`).join('');
+const read=(id,whole)=>{const r=parse($(id).value,whole),e=$('e-'+id);e.textContent=r.err;$(id).setAttribute('aria-invalid',!!r.err);return r};
+let lines=[];
+const metrics=()=>{
+  const v={},bad={};
+  for(const [id] of FIELDS){const r=read(id,id!=='spend'&&id!=='rev'&&id!=='conv');v[id]=r.v;bad[id]=!!r.err}
+  lines=[];
+  for(const [,ms] of GROUPS) for(const m of ms){
+    const {out,why,ok}=evaluate(m,v,bad,$('cur').value);
+    if(ok) lines.push([m[0],out,formula(m)]);
+    const el=document.querySelector(`[data-m="${m[0]}"]`);el.textContent=out;el.classList.toggle('none',out==='–');
+    document.querySelector(`[data-w="${m[0]}"]`).textContent=why;
+  }
+  const over=(a,b,t)=>v[a]!==null&&v[b]!==null&&v[a]>v[b]?[t]:[];
+  const w=[...over('clicks','impr','Clicks are higher than impressions. Check both numbers.'),
+   ...over('conv','clicks','Conversions are higher than clicks. That can happen with view-through conversions; otherwise check both numbers.'),
+   ...over('reach','impr','People reached is higher than impressions, which is not possible.'),
+   ...over('reach','aud','People reached is higher than the target audience size, which is not possible.'),
+   ...over('done','views','Completed views are higher than video views, which is not possible.'),
+   ...over('views','impr','Video views are higher than impressions. Check both numbers.'),
+   ...over('viewable','impr','Viewable impressions are higher than impressions, which is not possible.')];
+  $('warn').hidden=!w.length;const html=w.map(t=>`<li>${t}</li>`).join('');if($('warn').innerHTML!==html)$('warn').innerHTML=html;
+  $('ex').hidden=!FIELDS.every(f=>$(f[0]).value===f[2]);
+  $('b-copy').disabled=!lines.length;
+};
+// ---------- significance ----------
+const SF=[['an','','50,000'],['ax','','600'],['bn','','50,000'],['bx','','675']];
+$('fa').innerHTML=SF.slice(0,2).map(field).join('');$('fb').innerHTML=SF.slice(2).map(field).join('');
+$('levels').innerHTML=LEVELS.map(([l])=>`<label class="lv" id="r${l}"><span><input type="radio" name="lvl" id="lvl${l}" value="${l}"${l===95?' checked':''}>${l}%</span><div class="tr"></div><span class="rg"></span><span class="sg"></span></label>`).join('')+'<div class="lv ax" id="axis" aria-hidden="true"><span></span><div class="tr"></div><span class="rg"></span><span></span></div>';
+const level=()=>+document.querySelector('[name=lvl]:checked').value;
+const sig=()=>{
+  const ctr=$('kind').value==='ctr',N=ctr?'Impressions':'Clicks',X=ctr?'Clicks':'Conversions',R=ctr?'CTR':'conversion rate';
+  for(const s of 'ab'){$('l-'+s+'n').textContent=N;$('l-'+s+'x').textContent=X}
+  $('sex').hidden=!SF.every(f=>$(f[0]).value===f[2]);
+  const r={};let stop='';
+  for(const [id] of SF){r[id]=read(id,true);if(r[id].err)stop='Fix the highlighted number to see a result.'}
+  for(const s of 'ab'){const n=r[s+'n'],x=r[s+'x'];
+    if(n.v===0){$('e-'+s+'n').textContent='Must be more than 0';$(s+'n').setAttribute('aria-invalid',true);stop='Fix the highlighted number to see a result.'}
+    else if(n.v!==null&&x.v!==null&&x.v>n.v){$('e-'+s+'x').textContent=`Can't be more than ${low(N)}`;$(s+'x').setAttribute('aria-invalid',true);stop='Fix the highlighted number to see a result.'}}
+  if(!stop&&SF.some(([i])=>r[i].v===null))stop=`Enter ${low(N)} and ${low(X)} for both versions.`;
+  const na=r.an.v,xa=r.ax.v,nb=r.bn.v,xb=r.bx.v;
+  if(!stop&&xa+xb===0)stop=`Neither version has any ${low(X)} yet, so there is nothing to compare.`;
+  if(!stop&&xa===na&&xb===nb)stop='Both versions are at 100%, so there is nothing to compare.';
+  const L=level();
+  for(const [l] of LEVELS)$('r'+l).classList.toggle('on',l===L);
+  $('kpis').hidden=!!stop;$('axis').hidden=!!stop;
+  if(stop){$('verdict').textContent='No result yet';$('why').textContent=stop;
+    for(const [l] of LEVELS){const e=$('r'+l);e.querySelector('.tr').innerHTML='';e.querySelector('.rg').textContent='';e.querySelector('.sg').textContent=''}return}
+  const pa=xa/na,pb=xb/nb,z=score(xa,na,xb,nb,0),p=pval(z),crit=LEVELS.find(l=>l[0]===L)[1],ok=Math.abs(z)>crit;
+  const pool=(xa+xb)/(na+nb),few=Math.min(na,nb)*Math.min(pool,1-pool)<5;
+  const pt=p<.0001?'less than 0.01%':'about '+(p*100).toLocaleString('en-US',{maximumSignificantDigits:p<.01?2:3})+'%';
+  $('verdict').textContent=ok?`${z>0?'B':'A'} has the higher ${R}, significant at ${L}% confidence`:`No significant difference at ${L}% confidence`;
+  $('why').textContent=(pa===pb?`Both versions have the same ${R}.`:`If A and B truly performed the same, a gap this big would appear by chance ${pt} of the time.`)+(few?` There are too few ${low(X)} here for a reliable answer. Collect more data before you act on it.`:'');
+  const pc=n=>num(n*100)+'%',sg=n=>(n>0?'+':'');
+  $('kpis').innerHTML=[['A '+R,pc(pa)],['B '+R,pc(pb)],['Relative lift, B over A',pa?sg(pb-pa)+num((pb/pa-1)*100,1)+'%':'–'],['p-value',p<.0001?'< 0.0001':p.toFixed(4)],['z-score',num(z)]].map(k=>`<div><span>${k[0]}</span><div class="val">${k[1]}</div></div>`).join('');
+  const ci=LEVELS.map(([l,c])=>[l,c,...interval(xa,na,xb,nb,c).map(d=>d*100)]);
+  let lo=Math.min(0,...ci.map(c=>c[2])),hi=Math.max(0,...ci.map(c=>c[3]));const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
+  const at=x=>(x-lo)/(hi-lo)*100,wid=ci[3][3]-ci[3][2],dg=Math.max(1,Math.min(6,2-Math.floor(Math.log10(wid)))),f=(n,d=dg)=>{const t=n.toFixed(d);return (+t>0?'+':'')+(+t===0?(0).toFixed(d):t).replace('-','−')};
+  for(const [l,c,a,b] of ci){const e=$('r'+l);
+    e.querySelector('.tr').innerHTML=`<s style="left:${at(0)}%"></s><i style="left:${at(a)}%;width:${at(b)-at(a)}%"></i><u style="left:${at((pb-pa)*100)}%"></u>`;
+    e.querySelector('.rg').textContent=`${f(a)} to ${f(b)}`;
+    e.querySelector('.sg').textContent=Math.abs(z)>c?'Significant':'Not significant';}
+  const raw=(hi-lo)/3,mag=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(k=>k*mag).find(s=>s>=raw),td=Math.max(0,-Math.floor(Math.log10(st)+1e-9));
+  let t='';for(let k=Math.ceil(lo/st);k*st<=hi;k++){const x=at(k*st);if(x>5&&x<95||k===0)t+=`<em style="left:${x}%">${k?f(k*st,td)+' pts':'0'}</em>`}
+  $('axis').querySelector('.tr').innerHTML=t;
+};
+// ---------- saving, buttons, views ----------
+const IDS=[...FIELDS,...SF].map(f=>f[0]).concat('cur','kind'),KEY='mmc1';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...Object.fromEntries(IDS.map(i=>[i,$(i).value])),lvl:level()}))}catch{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const i of IDS)if(typeof s[i]==='string'){const o=$(i).value;$(i).value=s[i];if($(i).value!==s[i])$(i).value=o}if(LEVELS.some(l=>l[0]===s.lvl))$('lvl'+s.lvl).checked=true}catch{}
+const all=()=>{metrics();sig();save()};
+let old=null;
+document.addEventListener('input',e=>{if(e.target.closest('#fields')&&old){old=null;$('b-clear').textContent='Clear'}all()});
+document.addEventListener('change',all);
+$('b-clear').onclick=()=>{
+  if(old){for(const i in old)$(i).value=old[i];old=null}
+  else{old=Object.fromEntries(FIELDS.map(f=>[f[0],$(f[0]).value]));for(const i in old)$(i).value='';$('spend').focus()}
+  $('b-clear').textContent=old?'Undo clear':'Clear';all()};
+$('b-copy').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText([['Metric','Value','Formula'],...lines].map(l=>l.join('\t')).join('\n'))}catch{ok=false}
+  $('b-copy').textContent=ok?'Copied':'Copy was blocked';setTimeout(()=>$('b-copy').textContent='Copy results',1800)};
+const view=()=>{const s=location.hash==='#significance';$('v-metrics').hidden=s;$('v-significance').hidden=!s;for(const [t,on] of [['t-metrics',!s],['t-significance',s]])on?$(t).setAttribute('aria-current','page'):$(t).removeAttribute('aria-current');scrollTo(0,0)};
+addEventListener('hashchange',view);view();all();
