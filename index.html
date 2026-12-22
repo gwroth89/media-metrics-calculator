@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="src/styles.css">
 </head><body>
 <header><div class="in"><h1>Media metrics calculator</h1>
-<nav aria-label="Calculators"><a href="#metrics" id="t-metrics">Metrics</a><a href="#significance" id="t-significance">Significance test</a></nav></div></header>
+<nav aria-label="Calculators"><a href="#metrics" id="t-metrics">Metrics</a><a href="#significance" id="t-significance">Significance test</a><a href="#quick" id="t-quick">Quick check</a></nav></div></header>
 <main class="in">
 <section id="v-metrics" class="cols" aria-label="Metrics">
  <div class="panel">
@@ -42,6 +42,11 @@
   <div class="how note"><p>Method: two-sided, two-proportion z-test with a pooled standard error. The interval is the matching score interval, so it always agrees with the test.</p>
   <p>The test treats every impression or click as independent. If the same people are counted many times, results look more certain than they are. Decide the sample size before you start: stopping as soon as a result turns significant inflates false wins.</p></div>
  </div>
+</section>
+<section id="v-quick" aria-label="Quick check" hidden>
+ <div class="bar"><h2>Quick check</h2><button type="button" id="b-qclear">Clear</button></div>
+ <p class="note mb8">Type any two numbers in a card and the third fills in. Numbers carry between cards.</p>
+ <div id="qcards"></div>
 </section>
 </main>
 <script type="module" src="src/app.js"></script>

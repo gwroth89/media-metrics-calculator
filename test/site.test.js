@@ -53,3 +53,7 @@ test('level rows are forced to equal height',()=>{
   // The band is 1/5 of .lvs and moves in whole-row steps, so one wrapped row would misplace it.
   assert.match(css,/\.lvs\{[^}]*display:grid[^}]*grid-auto-rows:1fr/);
 });
+test('quick check view exists',()=>{
+  assert.ok(html.includes('id="v-quick"')&&html.includes('href="#quick"'));
+  assert.ok(app.includes("seg('base-q')")&&app.includes("'#quick'"));
+});

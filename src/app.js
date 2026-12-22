@@ -1,6 +1,7 @@
 // Page wiring: reads inputs, draws results, remembers entries in this browser.
 import {parse,FIELDS,NAME,GROUPS,formula,evaluate,num,low,DEFAULT_BASE,pickBase,withBase,copyName,warnings} from './metrics.js';
 import {LEVELS,pval,score,interval} from './significance.js';
+import {QTY,RATES,cardsFor,solve,parseRate,rough} from './quick.js';
 
 const $=i=>document.getElementById(i);
 // Position chart marks through el.style: the CSP blocks inline style attributes but allows the CSSOM.
@@ -8,7 +9,7 @@ const place=root=>{for(const n of root.querySelectorAll('[data-l]')){n.style.lef
 // Conversions counted from impressions or clicks: one setting, a switch in each view.
 let base=DEFAULT_BASE;
 const seg=name=>`<span class="seg" role="radiogroup" aria-label="Conversions counted from">${[['impr','Impressions'],['clicks','Clicks']].map(([v,t])=>`<label><input type="radio" name="${name}" value="${v}">${t}</label>`).join('')}</span>`;
-const syncBase=()=>{for(const n of ['base-m','base-s'])document.querySelector(`[name="${n}"][value="${base}"]`).checked=true};
+const syncBase=()=>{for(const n of ['base-m','base-s','base-q'])document.querySelector(`[name="${n}"][value="${base}"]`).checked=true};
 // ---------- metrics ----------
 const field=([id,label,val])=>`<div class="f"><label for="${id}" id="l-${id}">${label}</label><input type="text" inputmode="text" autocomplete="off" spellcheck="false" id="${id}" value="${val}" aria-describedby="e-${id}"><small id="e-${id}"></small></div>`;
 $('fields').innerHTML=FIELDS.map(field).join('');
@@ -74,20 +75,44 @@ const sig=()=>{
   let t='';for(let k=Math.ceil(lo/st);k*st<=hi;k++){const x=at(k*st);if(x>5&&x<95||k===0)t+=`<em data-l="${x}">${k?f(k*st,td)+' pts':'0'}</em>`}
   $('axis').querySelector('.tr').innerHTML=t;place($('axis'));
 };
+// ---------- quick check ----------
+// One typed text per quantity or rate; boxes showing the same quantity in different cards stay in step.
+let qtext={};
+const qkind=k=>k==='spend'?'money':QTY.includes(k)?'count':cardsFor(base).find(c=>c.rate===k).kind;
+const qlabel={spend:'Spend',impr:'Impressions',clicks:'Clicks',conv:'Conversions',cpm:'CPM',ctr:'CTR %',cvr:'Rate %',cpc:'CPC',cpa:'CPA'};
+const renderQuick=()=>{
+  $('qcards').innerHTML=cardsFor(base).map(c=>`<div class="panel qcard"><h3>${c.name}</h3>${c.id==='cvr'?`<div class="qbase"><span class="note">Counted from</span>${seg('base-q')}</div>`:''}${[c.num,c.rate,c.den].map(k=>`<div class="qf"><label for="q-${c.id}-${k}">${qlabel[k]}</label><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="q-${c.id}-${k}" data-q="${k}" aria-describedby="qe-${c.id}-${k}"><small id="qe-${c.id}-${k}"></small></div>`).join('')}<p class="qnote" id="qn-${c.id}" role="status"></p></div>`).join('');
+  for(const el of document.querySelectorAll('[data-q]'))el.value=qtext[el.dataset.q]||'';
+};
+const quick=()=>{
+  const typed={},cur=$('cur').value;
+  for(const k of [...QTY,...RATES]){
+    const r=(RATES.includes(k)?parseRate:parse)(qtext[k]||'');typed[k]=r.v;
+    for(const el of document.querySelectorAll(`[data-q="${k}"]`)){el.nextElementSibling.textContent=r.err;el.setAttribute('aria-invalid',!!r.err)}
+  }
+  const {values,derived,conflicts}=solve(typed,base);
+  for(const el of document.querySelectorAll('[data-q]')){const k=el.dataset.q;el.placeholder=derived.has(k)?'≈ '+rough(values[k],qkind(k),cur):''}
+  for(const c of cardsFor(base))$('qn-'+c.id).textContent=c.id in conflicts?`These give a ${c.name} of ${rough(conflicts[c.id],c.kind,cur)}`:'';
+};
 // ---------- saving, buttons, views ----------
 const IDS=[...FIELDS,...SF].map(f=>f[0]).concat('cur','kind'),KEY='media-metrics-calculator:v1';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...Object.fromEntries(IDS.map(i=>[i,$(i).value])),lvl:level(),base}))}catch{}};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const i of IDS)if(typeof s[i]==='string'){const o=$(i).value;$(i).value=s[i];if($(i).value!==s[i])$(i).value=o}if(LEVELS.some(l=>l[0]===s.lvl))$('lvl'+s.lvl).checked=true;base=pickBase(s.base)}catch{}
-syncBase();
-const all=()=>{metrics();sig();save()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...Object.fromEntries(IDS.map(i=>[i,$(i).value])),lvl:level(),base,qc:qtext}))}catch{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const i of IDS)if(typeof s[i]==='string'){const o=$(i).value;$(i).value=s[i];if($(i).value!==s[i])$(i).value=o}if(LEVELS.some(l=>l[0]===s.lvl))$('lvl'+s.lvl).checked=true;base=pickBase(s.base);if(s.qc&&typeof s.qc==='object')for(const k of [...QTY,...RATES])if(typeof s.qc[k]==='string')qtext[k]=s.qc[k]}catch{}
+renderQuick();syncBase();
+const all=()=>{metrics();sig();quick();save()};
 let old=null;
-document.addEventListener('input',e=>{if(e.target.closest('#fields')&&old){old=null;$('b-clear').textContent='Clear'}all()});
-document.addEventListener('change',e=>{if(e.target.name?.startsWith('base-')){base=pickBase(e.target.value);syncBase()}all()});
+// Keep every copy of a shared quick-check number in step. Runs on input and on change (autofill, clear buttons).
+const qsync=t=>{const q=t.dataset?.q;if(!q)return;qtext[q]=t.value;for(const el of document.querySelectorAll(`[data-q="${q}"]`))if(el!==t)el.value=t.value};
+document.addEventListener('input',e=>{qsync(e.target);
+  if(e.target.closest('#fields')&&old){old=null;$('b-clear').textContent='Clear'}all()});
+document.addEventListener('change',e=>{qsync(e.target);if(e.target.name?.startsWith('base-')){base=pickBase(e.target.value);renderQuick();syncBase()}all()});
+$('b-qclear').onclick=()=>{qtext={};renderQuick();syncBase();all()};
 $('b-clear').onclick=()=>{
   if(old){for(const i in old)$(i).value=old[i];old=null}
   else{old=Object.fromEntries(FIELDS.map(f=>[f[0],$(f[0]).value]));for(const i in old)$(i).value='';$('spend').focus()}
   $('b-clear').textContent=old?'Undo clear':'Clear';all()};
 $('b-copy').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText([['Metric','Value','Formula'],...lines].map(l=>l.join('\t')).join('\n'))}catch{ok=false}
   $('b-copy').textContent=ok?'Copied':'Copy was blocked';setTimeout(()=>$('b-copy').textContent='Copy results',1800)};
-const view=()=>{const s=location.hash==='#significance';$('v-metrics').hidden=s;$('v-significance').hidden=!s;for(const [t,on] of [['t-metrics',!s],['t-significance',s]])on?$(t).setAttribute('aria-current','page'):$(t).removeAttribute('aria-current');scrollTo(0,0)};
+const view=()=>{const v=location.hash==='#significance'?'significance':location.hash==='#quick'?'quick':'metrics';
+  for(const n of ['metrics','significance','quick']){$('v-'+n).hidden=n!==v;n===v?$('t-'+n).setAttribute('aria-current','page'):$('t-'+n).removeAttribute('aria-current')}scrollTo(0,0)};
 addEventListener('hashchange',view);view();all();
