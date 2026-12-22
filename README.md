@@ -3,7 +3,7 @@
 A static webapp with two views: campaign metrics, and an A/B significance test.
 There is no build step and nothing to install.
 
-Live site: _not published yet_
+Live site: https://gwroth89.github.io/media-metrics-calculator/
 
 ## Run it
 
