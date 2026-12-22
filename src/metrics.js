@@ -21,7 +21,7 @@ export const GROUPS=[
   ['CPE','cost per engagement','spend','eng',1,'money']]],
  ['Response',[
   ['CTR','click-through rate','clicks','impr',100,'pct'],
-  ['Conversion rate','from clicks','conv','clicks',100,'pct'],
+  ['Conversion rate','from impressions','conv','impr',100,'pct'],
   ['Engagement rate','from impressions','eng','impr',100,'pct']]],
  ['Return',[
   ['ROAS','return on ad spend','rev','spend',1,'x'],
@@ -60,4 +60,21 @@ export const evaluate=(m,v,bad={},currency='USD')=>{
   if(miss.length) return {out:'–',why:'Needs '+miss.map(i=>low(NAME[i])).join(' and ')};
   if(z) return {out:'–',why:NAME[z]+(/s$/.test(NAME[z])?' are 0':' is 0')};
   return {out:show(calc(m,v),m[5],currency),why:'',ok:true};
+};
+// Conversion rate can be counted from impressions (default: third-party served media) or from clicks.
+export const DEFAULT_BASE='impr';
+export const pickBase=x=>x==='impr'||x==='clicks'?x:DEFAULT_BASE;
+export const withBase=(m,base)=>m[0]==='Conversion rate'?[m[0],'from '+low(NAME[base]),m[2],base,...m.slice(4)]:m;
+export const copyName=m=>m[0]==='Conversion rate'?`${m[0]} (${m[1]})`:m[0];
+// Inputs that can't both be right. v holds parsed values (null when blank).
+export const warnings=(v,base)=>{
+  const over=(a,b,t)=>v[a]!=null&&v[b]!=null&&v[a]>v[b]?[t]:[];
+  return [...over('clicks','impr','Clicks are higher than impressions. Check both numbers.'),
+   ...(base==='impr'?over('conv','impr','Conversions are higher than impressions. Check both numbers.')
+     :over('conv','clicks','Conversions are higher than clicks. That can happen with view-through conversions; otherwise check both numbers.')),
+   ...over('reach','impr','People reached is higher than impressions, which is not possible.'),
+   ...over('reach','aud','People reached is higher than the target audience size, which is not possible.'),
+   ...over('done','views','Completed views are higher than video views, which is not possible.'),
+   ...over('views','impr','Video views are higher than impressions. Check both numbers.'),
+   ...over('viewable','impr','Viewable impressions are higher than impressions, which is not possible.')];
 };
