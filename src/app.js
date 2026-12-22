@@ -35,7 +35,7 @@ const metrics=()=>{
 const SF=[['an','','50,000'],['ax','','600'],['bn','','50,000'],['bx','','675']];
 $('f-base').insertAdjacentHTML('beforeend',seg('base-s'));
 $('fa').innerHTML=SF.slice(0,2).map(field).join('');$('fb').innerHTML=SF.slice(2).map(field).join('');
-$('levels').innerHTML=LEVELS.map(([l])=>`<label class="lv" id="r${l}"><span><input type="radio" name="lvl" id="lvl${l}" value="${l}"${l===95?' checked':''}>${l}%</span><div class="tr"></div><span class="rg"></span><span class="sg"></span></label>`).join('')+'<div class="lv ax" id="axis" aria-hidden="true"><span></span><div class="tr"></div><span class="rg"></span><span></span></div>';
+$('levels').innerHTML='<div class="lvs">'+LEVELS.map(([l])=>`<label class="lv" id="r${l}"><span><input type="radio" name="lvl" id="lvl${l}" value="${l}"${l===95?' checked':''}>${l}%</span><div class="tr"></div><span class="rg"></span><span class="sg"></span></label>`).join('')+'<span class="band" aria-hidden="true"></span></div><div class="lv ax" id="axis" aria-hidden="true"><span></span><div class="tr"></div><span class="rg"></span><span></span></div>';
 const level=()=>+document.querySelector('[name=lvl]:checked').value;
 const sig=()=>{
   const ctr=$('kind').value==='ctr',N=ctr||base==='impr'?'Impressions':'Clicks',X=ctr?'Clicks':'Conversions',R=ctr?'CTR':'conversion rate';

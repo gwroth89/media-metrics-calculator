@@ -43,10 +43,16 @@ button:hover{border-color:var(--acc);color:var(--acc)}
 fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:600;font-size:17px;margin-bottom:4px}
 .panel fieldset{margin-top:16px}
 .lv{display:grid;grid-template-columns:78px minmax(0,1fr) 170px 118px;gap:0 14px;align-items:center;min-height:48px;padding-inline:10px;border-radius:6px;cursor:pointer;font-size:15px;font-variant-numeric:tabular-nums}
-.lv:hover{background:var(--zone)}.lv.on{background:var(--zone);font-weight:600}
+.lv>span:first-child{color:var(--soft);transition:color .2s}.lv:hover>span:first-child{color:var(--ink)}
+.lv.on{font-weight:600}.lv.on>span:first-child{color:var(--acc)}
 .lv>span:first-child{display:flex;gap:9px;align-items:center}
-.lv input{appearance:none;width:20px;height:20px;flex:none;margin:0;border:2px solid var(--edge);border-radius:50%}
-.lv input:checked{border:6px solid var(--acc)}
+.lv input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.lv:has(:focus-visible){outline:3px solid var(--acc);outline-offset:-3px}
+/* Sliding highlight: the five rows are equal height, so the band is 1/5 tall and moves in whole-row steps */
+.lvs{position:relative;isolation:isolate}
+.band{position:absolute;z-index:-1;top:0;left:0;right:0;height:20%;border-radius:6px;background:var(--zone);box-shadow:inset 3px 0 0 var(--acc);transition:transform .3s cubic-bezier(.3,.7,.2,1)}
+.lvs:has(#lvl80:checked) .band{transform:none}.lvs:has(#lvl85:checked) .band{transform:translateY(100%)}.lvs:has(#lvl90:checked) .band{transform:translateY(200%)}
+.lvs:has(#lvl95:checked) .band{transform:translateY(300%)}.lvs:has(#lvl99:checked) .band{transform:translateY(400%)}
 .tr{position:relative;height:48px}
 .tr i{position:absolute;top:21px;height:6px;border-radius:3px;background:var(--mute)}
 .on .tr i{background:var(--acc)}
@@ -72,4 +78,4 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:600;font-size:
 .seg:has(:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
 #f-base{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
 #f-base .lbl{font-size:15px;font-weight:500}
-@media(prefers-reduced-motion:reduce){.seg::before,.seg label{transition:none}}
+@media(prefers-reduced-motion:reduce){.seg::before,.seg label,.band,.lv>span:first-child{transition:none}}

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {LEVELS} from '../src/significance.js';
 const root=fileURLToPath(new URL('..',import.meta.url));
 export const read=p=>readFileSync(root+p,'utf8');
 const html=read('index.html'),css=read('src/styles.css'),app=read('src/app.js');
@@ -44,3 +45,7 @@ test('switch markup is shared',()=>{
   assert.ok(html.includes('id="f-base"'));
 });
 test('motion respects reduced-motion',()=>assert.match(css,/prefers-reduced-motion:\s*reduce/));
+test('every level moves the band',()=>{
+  for(const [l] of LEVELS) assert.ok(css.includes(`#lvl${l}:checked`),'no band rule for '+l);
+  assert.ok(app.includes('class="lvs"')&&app.includes('class="band"'));
+});
