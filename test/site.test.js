@@ -39,3 +39,8 @@ test('deploy is gated on tests',()=>{
   assert.ok(deploy&&/needs:\s*test/.test(deploy),'deploy must need test');
   assert.match(deploy,/actions\/deploy-pages/);
 });
+test('switch markup is shared',()=>{
+  assert.ok(app.includes("seg('base-m')")&&app.includes("seg('base-s')"),'one seg() generator used for both views');
+  assert.ok(html.includes('id="f-base"'));
+});
+test('motion respects reduced-motion',()=>assert.match(css,/prefers-reduced-motion:\s*reduce/));

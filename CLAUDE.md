@@ -10,7 +10,7 @@ Static webapp in plain HTML, CSS and JavaScript modules. No framework, build ste
 - To add a metric, add a row to `GROUPS` in `src/metrics.js` and a worked example in `test/`
 
 Choices to keep unless the owner changes them:
-- Conversion rate is conversions divided by clicks.
+- Conversion rate defaults to conversions ÷ impressions; a shared switch (saved as `base`) changes it to clicks in both views.
 - The significance test is two-sided with a pooled standard error. The score interval must always agree with it.
 - Blank, zero or invalid inputs show a reason, never NaN or Infinity.
 

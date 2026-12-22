@@ -1,14 +1,18 @@
 // Page wiring: reads inputs, draws results, remembers entries in this browser.
-import {parse,FIELDS,NAME,GROUPS,formula,evaluate,num,low} from './metrics.js';
+import {parse,FIELDS,NAME,GROUPS,formula,evaluate,num,low,DEFAULT_BASE,pickBase,withBase,copyName,warnings} from './metrics.js';
 import {LEVELS,pval,score,interval} from './significance.js';
 
 const $=i=>document.getElementById(i);
 // Position chart marks through el.style: the CSP blocks inline style attributes but allows the CSSOM.
 const place=root=>{for(const n of root.querySelectorAll('[data-l]')){n.style.left=n.dataset.l+'%';if(n.dataset.wd)n.style.width=n.dataset.wd+'%'}};
+// Conversions counted from impressions or clicks: one setting, a switch in each view.
+let base=DEFAULT_BASE;
+const seg=name=>`<span class="seg" role="radiogroup" aria-label="Conversions counted from">${[['impr','Impressions'],['clicks','Clicks']].map(([v,t])=>`<label><input type="radio" name="${name}" value="${v}">${t}</label>`).join('')}</span>`;
+const syncBase=()=>{for(const n of ['base-m','base-s'])document.querySelector(`[name="${n}"][value="${base}"]`).checked=true};
 // ---------- metrics ----------
 const field=([id,label,val])=>`<div class="f"><label for="${id}" id="l-${id}">${label}</label><input type="text" inputmode="text" autocomplete="off" spellcheck="false" id="${id}" value="${val}" aria-describedby="e-${id}"><small id="e-${id}"></small></div>`;
 $('fields').innerHTML=FIELDS.map(field).join('');
-$('groups').innerHTML=GROUPS.map(([g,ms])=>`<section><h3>${g}</h3>${ms.map(m=>`<div class="m"><div><b>${m[0]}</b>${m[1]?`<span>${m[1][0].toUpperCase()+m[1].slice(1)}</span>`:''}<span>${formula(m)}</span></div><div><div class="val" data-m="${m[0]}"></div><span data-w="${m[0]}" class="tr-right"></span></div></div>`).join('')}</section>`).join('');
+$('groups').innerHTML=GROUPS.map(([g,ms])=>`<section><h3>${g}</h3>${ms.map(m=>`<div class="m"><div><b>${m[0]}</b>${m[0]==='Conversion rate'?seg('base-m'):m[1]?`<span>${m[1][0].toUpperCase()+m[1].slice(1)}</span>`:''}<span data-f="${m[0]}">${formula(m)}</span></div><div><div class="val" data-m="${m[0]}"></div><span data-w="${m[0]}" class="tr-right"></span></div></div>`).join('')}</section>`).join('');
 const read=(id,whole)=>{const r=parse($(id).value,whole),e=$('e-'+id);e.textContent=r.err;$(id).setAttribute('aria-invalid',!!r.err);return r};
 let lines=[];
 const metrics=()=>{
@@ -16,30 +20,26 @@ const metrics=()=>{
   for(const [id] of FIELDS){const r=read(id,id!=='spend'&&id!=='rev'&&id!=='conv');v[id]=r.v;bad[id]=!!r.err}
   lines=[];
   for(const [,ms] of GROUPS) for(const m of ms){
-    const {out,why,ok}=evaluate(m,v,bad,$('cur').value);
-    if(ok) lines.push([m[0],out,formula(m)]);
+    const mb=withBase(m,base),{out,why,ok}=evaluate(mb,v,bad,$('cur').value);
+    if(ok) lines.push([copyName(mb),out,formula(mb)]);
+    document.querySelector(`[data-f="${m[0]}"]`).textContent=formula(mb);
     const el=document.querySelector(`[data-m="${m[0]}"]`);el.textContent=out;el.classList.toggle('none',out==='–');
     document.querySelector(`[data-w="${m[0]}"]`).textContent=why;
   }
-  const over=(a,b,t)=>v[a]!==null&&v[b]!==null&&v[a]>v[b]?[t]:[];
-  const w=[...over('clicks','impr','Clicks are higher than impressions. Check both numbers.'),
-   ...over('conv','clicks','Conversions are higher than clicks. That can happen with view-through conversions; otherwise check both numbers.'),
-   ...over('reach','impr','People reached is higher than impressions, which is not possible.'),
-   ...over('reach','aud','People reached is higher than the target audience size, which is not possible.'),
-   ...over('done','views','Completed views are higher than video views, which is not possible.'),
-   ...over('views','impr','Video views are higher than impressions. Check both numbers.'),
-   ...over('viewable','impr','Viewable impressions are higher than impressions, which is not possible.')];
+  const w=warnings(v,base);
   $('warn').hidden=!w.length;const html=w.map(t=>`<li>${t}</li>`).join('');if($('warn').innerHTML!==html)$('warn').innerHTML=html;
   $('ex').hidden=!FIELDS.every(f=>$(f[0]).value===f[2]);
   $('b-copy').disabled=!lines.length;
 };
 // ---------- significance ----------
 const SF=[['an','','50,000'],['ax','','600'],['bn','','50,000'],['bx','','675']];
+$('f-base').insertAdjacentHTML('beforeend',seg('base-s'));
 $('fa').innerHTML=SF.slice(0,2).map(field).join('');$('fb').innerHTML=SF.slice(2).map(field).join('');
 $('levels').innerHTML=LEVELS.map(([l])=>`<label class="lv" id="r${l}"><span><input type="radio" name="lvl" id="lvl${l}" value="${l}"${l===95?' checked':''}>${l}%</span><div class="tr"></div><span class="rg"></span><span class="sg"></span></label>`).join('')+'<div class="lv ax" id="axis" aria-hidden="true"><span></span><div class="tr"></div><span class="rg"></span><span></span></div>';
 const level=()=>+document.querySelector('[name=lvl]:checked').value;
 const sig=()=>{
-  const ctr=$('kind').value==='ctr',N=ctr?'Impressions':'Clicks',X=ctr?'Clicks':'Conversions',R=ctr?'CTR':'conversion rate';
+  const ctr=$('kind').value==='ctr',N=ctr||base==='impr'?'Impressions':'Clicks',X=ctr?'Clicks':'Conversions',R=ctr?'CTR':'conversion rate';
+  $('f-base').hidden=ctr;
   for(const s of 'ab'){$('l-'+s+'n').textContent=N;$('l-'+s+'x').textContent=X}
   $('sex').hidden=!SF.every(f=>$(f[0]).value===f[2]);
   const r={};let stop='';
@@ -76,12 +76,13 @@ const sig=()=>{
 };
 // ---------- saving, buttons, views ----------
 const IDS=[...FIELDS,...SF].map(f=>f[0]).concat('cur','kind'),KEY='media-metrics-calculator:v1';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...Object.fromEntries(IDS.map(i=>[i,$(i).value])),lvl:level()}))}catch{}};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const i of IDS)if(typeof s[i]==='string'){const o=$(i).value;$(i).value=s[i];if($(i).value!==s[i])$(i).value=o}if(LEVELS.some(l=>l[0]===s.lvl))$('lvl'+s.lvl).checked=true}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...Object.fromEntries(IDS.map(i=>[i,$(i).value])),lvl:level(),base}))}catch{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const i of IDS)if(typeof s[i]==='string'){const o=$(i).value;$(i).value=s[i];if($(i).value!==s[i])$(i).value=o}if(LEVELS.some(l=>l[0]===s.lvl))$('lvl'+s.lvl).checked=true;base=pickBase(s.base)}catch{}
+syncBase();
 const all=()=>{metrics();sig();save()};
 let old=null;
 document.addEventListener('input',e=>{if(e.target.closest('#fields')&&old){old=null;$('b-clear').textContent='Clear'}all()});
-document.addEventListener('change',all);
+document.addEventListener('change',e=>{if(e.target.name?.startsWith('base-')){base=pickBase(e.target.value);syncBase()}all()});
 $('b-clear').onclick=()=>{
   if(old){for(const i in old)$(i).value=old[i];old=null}
   else{old=Object.fromEntries(FIELDS.map(f=>[f[0],$(f[0]).value]));for(const i in old)$(i).value='';$('spend').focus()}
