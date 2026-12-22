@@ -1,7 +1,7 @@
 // Page wiring: reads inputs, draws results, remembers entries in this browser.
 import {parse,FIELDS,NAME,GROUPS,formula,evaluate,num,low,DEFAULT_BASE,pickBase,withBase,copyName,warnings} from './metrics.js';
 import {LEVELS,pval,score,interval} from './significance.js';
-import {QTY,RATES,cardsFor,solve,parseRate,rough} from './quick.js';
+import {QTY,RATES,cardsFor,solve,parseRate,rough,withSuffix} from './quick.js';
 
 const $=i=>document.getElementById(i);
 // Position chart marks through el.style: the CSP blocks inline style attributes but allows the CSSOM.
@@ -94,6 +94,15 @@ const quick=()=>{
   for(const el of document.querySelectorAll('[data-q]')){const k=el.dataset.q;el.placeholder=derived.has(k)?'≈ '+rough(values[k],qkind(k),cur):''}
   for(const c of cardsFor(base))$('qn-'+c.id).textContent=c.id in conflicts?`These give a ${c.name} of ${rough(conflicts[c.id],c.kind,cur)}`:'';
 };
+// k/M/B row: the phone number keypad has no letters. One row moves to the focused count or spend box.
+// Preventing the press default keeps focus (and the keypad) in the box.
+const sfx=document.createElement('div');sfx.className='sfx';sfx.hidden=true;
+sfx.innerHTML=[['k','thousand'],['M','million'],['B','billion']].map(([s,w])=>`<button type="button" data-s="${s}" aria-label="Times a ${w}">${s}</button>`).join('');
+for(const ev of ['pointerdown','mousedown'])sfx.addEventListener(ev,e=>e.preventDefault());
+sfx.addEventListener('click',e=>{const b=e.target.closest('button'),inp=sfx.parentElement?.querySelector('input');if(!b||!inp)return;
+  inp.value=withSuffix(inp.value,b.dataset.s);inp.dispatchEvent(new Event('input',{bubbles:true}));inp.focus()});
+document.addEventListener('focusin',e=>{const q=e.target.dataset?.q;if(q&&QTY.includes(q)){e.target.closest('.qf').append(sfx);sfx.hidden=false}else if(!sfx.contains(e.target))sfx.hidden=true});
+document.addEventListener('focusout',e=>{if(e.target.dataset?.q&&!sfx.contains(e.relatedTarget))sfx.hidden=true});
 // ---------- saving, buttons, views ----------
 const IDS=[...FIELDS,...SF].map(f=>f[0]).concat('cur','kind'),KEY='media-metrics-calculator:v1';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...Object.fromEntries(IDS.map(i=>[i,$(i).value])),lvl:level(),base,qc:qtext}))}catch{}};

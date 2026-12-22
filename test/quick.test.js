@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {solve,parseRate,rough} from '../src/quick.js';
+import {solve,parseRate,rough,withSuffix} from '../src/quick.js';
 
 test('meeting example: 5% CTR on 50M impressions',()=>{
   const r=solve({impr:50e6,ctr:5},'impr');
@@ -50,4 +50,11 @@ test('rough',()=>{
   for(const [n,s] of [[2.5e6,'2.5M'],[12500,'12.5k'],[840,'840'],[1234,'1.23k'],[1.5e9,'1.5B']]) assert.equal(rough(n,'count'),s);
   for(const [n,s] of [[8,'$8.00'],[.42,'$0.42'],[12500,'$12.5k'],[1.25e6,'$1.25M']]) assert.equal(rough(n,'money'),s);
   assert.equal(rough(.036,'pct'),'0.036%');
+});
+test('withSuffix',()=>{
+  assert.equal(withSuffix('50','m'),'50m');
+  assert.equal(withSuffix('50m','k'),'50k');
+  assert.equal(withSuffix('$1.5','M'),'$1.5m');
+  assert.equal(withSuffix('1,200 K','b'),'1,200b');
+  assert.equal(withSuffix('','m'),'');
 });

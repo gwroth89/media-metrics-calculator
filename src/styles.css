@@ -88,3 +88,5 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:600;font-size:
 .qf input::placeholder{color:var(--soft);opacity:1}
 .qbase{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:4px}
 .qnote{color:var(--bad);font-size:13px;margin-top:6px}.qnote:empty{display:none}
+.sfx{grid-column:2;display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.sfx button{height:36px;min-width:44px;padding:0 10px;border-radius:999px;font-weight:600;font-size:14px}

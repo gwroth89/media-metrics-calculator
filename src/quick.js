@@ -68,3 +68,5 @@ export const rough=(n,kind,currency='USD')=>{
   }
   return show(n,'pct');
 };
+// k/M/B buttons: replace any existing suffix rather than stacking ("50m" + k → "50k").
+export const withSuffix=(text,s)=>{const t=text.trim().replace(/\s*[kmb]\s*$/i,'');return t?t+s.toLowerCase():''};
