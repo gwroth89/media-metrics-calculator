@@ -49,3 +49,7 @@ test('every level moves the band',()=>{
   for(const [l] of LEVELS) assert.ok(css.includes(`#lvl${l}:checked`),'no band rule for '+l);
   assert.ok(app.includes('class="lvs"')&&app.includes('class="band"'));
 });
+test('level rows are forced to equal height',()=>{
+  // The band is 1/5 of .lvs and moves in whole-row steps, so one wrapped row would misplace it.
+  assert.match(css,/\.lvs\{[^}]*display:grid[^}]*grid-auto-rows:1fr/);
+});

@@ -49,7 +49,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:600;font-size:
 .lv input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
 .lv:has(:focus-visible){outline:3px solid var(--acc);outline-offset:-3px}
 /* Sliding highlight: the five rows are equal height, so the band is 1/5 tall and moves in whole-row steps */
-.lvs{position:relative;isolation:isolate}
+.lvs{position:relative;isolation:isolate;display:grid;grid-auto-rows:1fr}
 .band{position:absolute;z-index:-1;top:0;left:0;right:0;height:20%;border-radius:6px;background:var(--zone);box-shadow:inset 3px 0 0 var(--acc);transition:transform .3s cubic-bezier(.3,.7,.2,1)}
 .lvs:has(#lvl80:checked) .band{transform:none}.lvs:has(#lvl85:checked) .band{transform:translateY(100%)}.lvs:has(#lvl90:checked) .band{transform:translateY(200%)}
 .lvs:has(#lvl95:checked) .band{transform:translateY(300%)}.lvs:has(#lvl99:checked) .band{transform:translateY(400%)}
