@@ -3,10 +3,12 @@ import {parse,FIELDS,NAME,GROUPS,formula,evaluate,num,low} from './metrics.js';
 import {LEVELS,pval,score,interval} from './significance.js';
 
 const $=i=>document.getElementById(i);
+// Position chart marks through el.style: the CSP blocks inline style attributes but allows the CSSOM.
+const place=root=>{for(const n of root.querySelectorAll('[data-l]')){n.style.left=n.dataset.l+'%';if(n.dataset.wd)n.style.width=n.dataset.wd+'%'}};
 // ---------- metrics ----------
 const field=([id,label,val])=>`<div class="f"><label for="${id}" id="l-${id}">${label}</label><input type="text" inputmode="text" autocomplete="off" spellcheck="false" id="${id}" value="${val}" aria-describedby="e-${id}"><small id="e-${id}"></small></div>`;
 $('fields').innerHTML=FIELDS.map(field).join('');
-$('groups').innerHTML=GROUPS.map(([g,ms])=>`<section><h3>${g}</h3>${ms.map(m=>`<div class="m"><div><b>${m[0]}</b>${m[1]?`<span>${m[1][0].toUpperCase()+m[1].slice(1)}</span>`:''}<span>${formula(m)}</span></div><div><div class="val" data-m="${m[0]}"></div><span data-w="${m[0]}" style="text-align:right"></span></div></div>`).join('')}</section>`).join('');
+$('groups').innerHTML=GROUPS.map(([g,ms])=>`<section><h3>${g}</h3>${ms.map(m=>`<div class="m"><div><b>${m[0]}</b>${m[1]?`<span>${m[1][0].toUpperCase()+m[1].slice(1)}</span>`:''}<span>${formula(m)}</span></div><div><div class="val" data-m="${m[0]}"></div><span data-w="${m[0]}" class="tr-right"></span></div></div>`).join('')}</section>`).join('');
 const read=(id,whole)=>{const r=parse($(id).value,whole),e=$('e-'+id);e.textContent=r.err;$(id).setAttribute('aria-invalid',!!r.err);return r};
 let lines=[];
 const metrics=()=>{
@@ -65,15 +67,15 @@ const sig=()=>{
   let lo=Math.min(0,...ci.map(c=>c[2])),hi=Math.max(0,...ci.map(c=>c[3]));const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
   const at=x=>(x-lo)/(hi-lo)*100,wid=ci[3][3]-ci[3][2],dg=Math.max(1,Math.min(6,2-Math.floor(Math.log10(wid)))),f=(n,d=dg)=>{const t=n.toFixed(d);return (+t>0?'+':'')+(+t===0?(0).toFixed(d):t).replace('-','−')};
   for(const [l,c,a,b] of ci){const e=$('r'+l);
-    e.querySelector('.tr').innerHTML=`<s style="left:${at(0)}%"></s><i style="left:${at(a)}%;width:${at(b)-at(a)}%"></i><u style="left:${at((pb-pa)*100)}%"></u>`;
+    const tr=e.querySelector('.tr');tr.innerHTML=`<s data-l="${at(0)}"></s><i data-l="${at(a)}" data-wd="${at(b)-at(a)}"></i><u data-l="${at((pb-pa)*100)}"></u>`;place(tr);
     e.querySelector('.rg').textContent=`${f(a)} to ${f(b)}`;
     e.querySelector('.sg').textContent=Math.abs(z)>c?'Significant':'Not significant';}
   const raw=(hi-lo)/3,mag=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(k=>k*mag).find(s=>s>=raw),td=Math.max(0,-Math.floor(Math.log10(st)+1e-9));
-  let t='';for(let k=Math.ceil(lo/st);k*st<=hi;k++){const x=at(k*st);if(x>5&&x<95||k===0)t+=`<em style="left:${x}%">${k?f(k*st,td)+' pts':'0'}</em>`}
-  $('axis').querySelector('.tr').innerHTML=t;
+  let t='';for(let k=Math.ceil(lo/st);k*st<=hi;k++){const x=at(k*st);if(x>5&&x<95||k===0)t+=`<em data-l="${x}">${k?f(k*st,td)+' pts':'0'}</em>`}
+  $('axis').querySelector('.tr').innerHTML=t;place($('axis'));
 };
 // ---------- saving, buttons, views ----------
-const IDS=[...FIELDS,...SF].map(f=>f[0]).concat('cur','kind'),KEY='mmc1';
+const IDS=[...FIELDS,...SF].map(f=>f[0]).concat('cur','kind'),KEY='media-metrics-calculator:v1';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...Object.fromEntries(IDS.map(i=>[i,$(i).value])),lvl:level()}))}catch{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const i of IDS)if(typeof s[i]==='string'){const o=$(i).value;$(i).value=s[i];if($(i).value!==s[i])$(i).value=o}if(LEVELS.some(l=>l[0]===s.lvl))$('lvl'+s.lvl).checked=true}catch{}
 const all=()=>{metrics();sig();save()};

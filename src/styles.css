@@ -1,3 +1,7 @@
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/space-grotesk-latin-600-normal.woff2) format('woff2')}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0f1c,#eef1fb);--soft:light-dark(#4b5366,#a9b2c9);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#cfd7ee,#2b3452);--strip:#1240e0;--acc:light-dark(#1240e0,#8ba6ff);--field:light-dark(#fff,#0a0d18);--edge:light-dark(#7482a8,#6c79a0);--bad:light-dark(#b3261e,#ff9d94);--mute:light-dark(#8e99b8,#66719a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -56,3 +60,4 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:600;font-size:
 @media(min-width:1040px){.cols{grid-template-columns:340px minmax(0,1fr);gap:44px}.groups{grid-template-columns:1fr 1fr}}
 @media(max-width:1000px){.lv{grid-template-columns:70px minmax(0,1fr) auto;padding-block:6px}.lv .tr{grid-column:1/-1;grid-row:2;height:30px}.lv .tr i{top:12px}.lv .tr u{top:9px}.ax .tr{height:28px}.ax{min-height:0}.rg{text-align:right}}
 @media(max-width:400px){.lv{gap:0 8px;padding-inline:6px;font-size:14px}}
+.mb8{margin-bottom:8px}.mt8{margin-top:8px}.tr-right{text-align:right}
