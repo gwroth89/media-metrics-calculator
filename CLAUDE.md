@@ -13,3 +13,8 @@ Choices to keep unless the owner changes them:
 - Conversion rate is conversions divided by clicks.
 - The significance test is two-sided with a pooled standard error. The score interval must always agree with it.
 - Blank, zero or invalid inputs show a reason, never NaN or Infinity.
+
+Hosting (GitHub Pages, public):
+- Every push to `main` deploys, but only if `node --test` passes. Never weaken or skip tests to get a deploy through.
+- The page has a strict Content-Security-Policy: no inline styles or scripts (set positions through `el.style` in JS instead), no third-party URLs, and all paths relative so the site works under a subpath. `test/site.test.js` enforces this.
+- The deploy publishes only `index.html`, `src/` and `fonts/`. A new top-level folder the page needs must be added to the `cp` line in `.github/workflows/pages.yml`.

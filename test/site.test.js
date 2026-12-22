@@ -27,3 +27,15 @@ test('fonts exist',()=>{
   for(const u of urls) assert.ok(existsSync(root+'src/'+u),u);
 });
 test('storage key is app-specific',()=>assert.ok(app.includes("KEY='media-metrics-calculator:v1'")));
+test('deploy is gated on tests',()=>{
+  const p='.github/workflows/pages.yml';
+  assert.ok(existsSync(root+p),p+' missing');
+  const y=read(p);
+  assert.match(y,/on:\s*\n\s*push:\s*\n\s*branches:\s*\[\s*main\s*\]/);
+  assert.match(y,/permissions:[\s\S]*pages:\s*write[\s\S]*id-token:\s*write/);
+  const jobs=y.split(/\n  (?=[\w-]+:\s*\n)/);
+  const test=jobs.find(j=>/^test:/.test(j)),deploy=jobs.find(j=>/^deploy:/.test(j));
+  assert.ok(test&&/node --test/.test(test),'test job must run node --test');
+  assert.ok(deploy&&/needs:\s*test/.test(deploy),'deploy must need test');
+  assert.match(deploy,/actions\/deploy-pages/);
+});
