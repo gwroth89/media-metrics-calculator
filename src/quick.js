@@ -63,7 +63,7 @@ const roughCount=n=>{
 export const rough=(n,kind,currency='USD')=>{
   if(kind==='count')return roughCount(n);
   if(kind==='money'){
-    if(Math.abs(n)<1e4)return show(n,'money',currency);
+    if(Math.abs(n)<1e3)return show(n,'money',currency);
     return show(0,'money',currency).replace(/[\d.,]/g,'')+roughCount(n);
   }
   return show(n,'pct');

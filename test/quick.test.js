@@ -58,3 +58,8 @@ test('withSuffix',()=>{
   assert.equal(withSuffix('1,200 K','b'),'1,200b');
   assert.equal(withSuffix('','m'),'');
 });
+test('worked-out money has no false cents from $1,000 up',()=>{
+  assert.equal(rough(4320,'money'),'$4.32k');
+  assert.equal(rough(4321.99,'money'),'$4.32k');
+  assert.equal(rough(999.5,'money'),'$999.50');
+});
